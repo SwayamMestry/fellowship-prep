@@ -718,3 +718,22 @@ Next step is resources. The research server has one fixed address and one templa
 - storing raw library objects inside a dict breaks the type promised for it and cannot be dumped to json, converting once at the door keeps all later code simple
 - a server with no prompts answers the request with an MCP protocol error instead of returning an empty list
 - the objects a server returns for tools are already plain values, the arguments of a prompt are a list of objects, so only the second needs converting
+
+## November 28
+
+Real sign out was on record from the 23rd, so a recap came first, scoped to that session. Fifteen questions on the prompt support in connect_to_server, split between tracing and writing code and the reasoning behind it. Three solid, six partial, six missed after he pushed back on several gradings, two moved up in his favor and one stayed where it was. The honest pattern is that predicting his own code from a snippet is the weak spot, not the ideas behind it.
+
+Corrections that mattered. A list created before a loop and reused is shared by reference, so every dict built in that loop ends up pointing at the same list. The exit stack closes in reverse order because the session rides on the transport, and a session closing after its transport has gone would be talking to dead streams. A broad except around code with a typo in it prints a misleading message and hides the real error, which is exactly what narrowing the except fixes. Relative paths in the server config resolve from the folder the program is launched from, not from the script. The FastMCP banner reaches the screen because a stdio server sends it to stderr, stdout stays reserved for protocol messages. Duplicate tool names behave differently in the two containers, the dict silently overwrites while the list keeps both.
+
+Then the first step of resources on the client side. Printed both calls against all three servers. Research returns its fixed address through the resources call and its template through the resource templates call, filesystem returns an empty resources list plus one file template, fetch returns empty for both, and none of them raised an error, unlike prompts. The address comes back as a url object and not a string, so it has to be converted with str before it can be a dictionary key. He looked up model_dump_json along the way, which belongs to models and not to url objects, str is the right tool.
+
+The design is settled. The key is the address as a plain string, the value is the session that exposes it, and the word a user types after the at sign gets matched against the end of the stored keys with endswith. Added the dictionary and a small typed definition with a display list. The loop that fills them is not written yet.
+
+Next step is the else branch on the resources call with a loop that stores each session under its string address, then print the keys, then the display list, then templates, then the at sign and slash prompt handling in the chat loop.
+
+**Doubts I had today, sorted out**
+- a list created before a loop and reused inside it is shared by reference, so changing it through one name changes what every other name sees
+- a broad except around code containing a typo prints a misleading message and hides the real error, narrowing it lets the real error travel up to a handler that can report it
+- a server with no prompts answers with a protocol error while a server with no resources just returns an empty list, so each call needs its own check
+- a pydantic url object has to become a plain string before it can match typed text, and str does that on any version
+- a stdio server can still show a startup banner on screen because the banner goes to stderr and not stdout

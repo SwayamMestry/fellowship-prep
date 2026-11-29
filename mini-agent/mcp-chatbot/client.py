@@ -25,6 +25,11 @@ class PromptDefinition(TypedDict):
     description : str
     arguments : List[ArgDefinition]
 
+class ResourceDefinition(TypedDict):
+    name : str
+    uri : str
+    description : str
+
 class MCP_Chatbot:
     def __init__(self):
         self.session : List[ClientSession] = []
@@ -33,7 +38,9 @@ class MCP_Chatbot:
         self.anthropic = anthropic.Anthropic()
         self.available_tools : List[ToolDefinition] = []
         self.prompts_to_session: Dict[str,ClientSession] = {}
+        self.uri_to_session: Dict[str,ClientSession] = {}
         self.available_prompts : List[PromptDefinition] = []
+        self.available_resources : List[ResourceDefinition] = []
 
     async def connect_to_server(self,server_name:str,server_config:dict):
         '''connect to a single MCP server'''
@@ -82,6 +89,16 @@ class MCP_Chatbot:
                         'arguments':arguments
                     })
                 print('connected with following prompts:',[prompt.name for prompt in prompts])
+            try:
+                response1 = await session.list_resources()
+                print(f'resources exposed by {server_name}: {response1.resources}')
+            except mcp_exceptions.McpError as e:
+                print(f"{server_name} does not offer resources")
+            try:
+                response2 = await session.list_resource_templates()
+                print(f'resource templates exposed by {server_name}: {response2.resourceTemplates}')
+            except mcp_exceptions.McpError as e:
+                print(f"{server_name} does not offer resource templates")
             print('connected with following tools:',[tool.name for tool in tools])
         except Exception as e:
             print(f'Failed to connect to server {server_name}: {e}')
